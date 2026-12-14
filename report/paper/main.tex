@@ -218,6 +218,8 @@ See also the \href{https://gist.github.com/vortex1024/2a9e0bada7692900a3bb428536
 \begin{center}\small\texttt{python -m sign2text --benchmark --report replay.json}\end{center}
 The model comparisons are documented in \texttt{training/README.md}. The replay totals come from \texttt{previous.json} and \texttt{offline-final.json} under \texttt{training/artifacts/runs/}. The generated reports and clips are excluded from Git by default.
 
+\textbf{Browser demo.} A browser version at \url{https://kaleabnega.github.io/Sign2Text/} runs the same camera model, features and decision rules with MediaPipe Tasks. It accepts a laptop camera or plays the ten reference clips, and needs no glasses or installation. Its JavaScript model matches the PyTorch scores to within $2\times10^{-7}$, and it recognized all ten reference clips in our browser test.
+
 \textbf{Timing.} We used FFprobe to extract and sort video packet presentation timestamps separately for each file in Table~\ref{tab:live}. The 5,452 within-file differences exclude gaps between recording sessions. The preview writer assigns timestamps from the capture time of each processed frame. Figures~\ref{fig:live} and~\ref{fig:replay} use frames at 64.0 seconds in \texttt{glasses-demo4.mp4} and 10.4 seconds in \texttt{demo.mp4}, respectively.
 
 \section{Source locations}\label{app:code}

@@ -10,7 +10,9 @@ The CSBP421 submission ZIP adds files that Git ignores. The demo video (3:21, wi
 
 ## Try it in a browser
 
-`docs/` holds a web version that needs no glasses, Python or install. Open it, allow the camera and make one of the ten signs, or press **Play example** to run a KArSL reference clip through the same tracker and model. Video stays in the browser. It uses MediaPipe Tasks 0.10.21 and the same camera model, features and decision rules as the laptop app. `node docs/check-model.mjs` checks the JavaScript model against PyTorch reference scores. `python -m training.export_web` regenerates `docs/model.json`. To run it locally:
+**Live demo: https://kaleabnega.github.io/Sign2Text/**
+
+`docs/` holds this web version. It needs no glasses, Python or install. Open it, allow the camera and make one of the ten signs, or press **Play example** to run a KArSL reference clip through the same tracker and model. Video stays in the browser. It uses MediaPipe Tasks 0.10.21 and the same camera model, features and decision rules as the laptop app. `node docs/check-model.mjs` checks the JavaScript model against PyTorch reference scores. `python -m training.export_web` regenerates `docs/model.json`. To run it locally:
 
 ```sh
 python3 -m http.server 8421 --directory docs
