@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign2Text · Ten-sign playback</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#97efce;--line:#33413e;--muted:#a5b7b2}
+body{margin:0;background:#101716;color:#f2f6f4;font:16px/1.45 system-ui,sans-serif}
+main{width:min(1200px,95vw);margin:auto;padding:18px 0}
+header,footer,.row,.bar,.controls,button{display:flex;align-items:center;gap:12px}
+header,footer,.row{justify-content:space-between}
+header{margin:0 0 16px}
+.brand{font-weight:670;font-size:21px;letter-spacing:-.6px}
+.brand span{color:var(--mint)}
+small,footer{font-size:13px;color:var(--muted)}
+a{color:var(--mint);text-underline-offset:4px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px}
+#stage,aside{border:1px solid var(--line);border-radius:16px;background:#17211f;overflow:hidden}
+#stage{display:flex;flex-direction:column;position:relative}
+.screen{position:relative;background:#060a09;flex:1;min-height:clamp(364px,63vh,780px);cursor:pointer;display:grid;place-items:center}
+video{position:absolute;width:100%;height:100%;inset:0;object-fit:contain}
+#cue{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#0c1513;z-index:1;font-size:clamp(28px,5vw,68px);font-weight:600}
+#cue[hidden]{display:none}
+#cue small{font-size:16px;color:var(--mint);font-weight:500}
+.controls{padding:14px;justify-content:space-between;flex-wrap:wrap}
+button,select{font:inherit;font-size:14px;font-weight:600;cursor:pointer;background:#273532;color:inherit;padding:10px 14px;border:1px solid transparent;border-radius:9px;justify-content:center}
+select{padding-left:10px}
+button:hover,select:hover{border-color:var(--mint)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+.primary{background:var(--mint);color:#112e23}
+#play{min-width:90px}
+#loop[aria-pressed=true]{color:var(--mint);border-color:var(--mint)}
+.bar{gap:7px}
+progress{display:block;width:100%;height:4px;border:none;accent-color:var(--mint);border-radius:0}
+progress::-webkit-progress-bar{background:#31413d}
+progress::-webkit-progress-value{background:var(--mint)}
+aside{padding:14px;display:flex;flex-direction:column}
+h1{font-size:19px;font-weight:600;letter-spacing:-.5px;margin:2px 6px}
+#playlist{display:flex;flex-direction:column;flex:1;gap:2px;margin:10px 0}
+#playlist button{flex:1;width:100%;background:transparent;padding:7px 10px;text-align:left;gap:11px}
+#playlist button[aria-current=true]{background:#254139;color:var(--mint)}
+#playlist span{margin-right:auto;font-size:15px}
+#playlist bdi{font-size:16px;font-weight:400}
+#playlist small{font:12px monospace}
+#all{margin-top:4px;width:100%;padding:12px}
+#stage:fullscreen{background:#060a09;border:none;border-radius:0}
+#stage:fullscreen .screen{min-height:100vh}
+#stage:fullscreen .controls{position:absolute;bottom:10px;left:2%;width:96%;background:#121b19ed;z-index:2;border-radius:12px}
+#stage:fullscreen.progressing .controls{opacity:0;cursor:none}
+#stage:fullscreen.progressing .controls:hover,#stage:fullscreen.progressing .controls:focus-visible{opacity:1}
+#stage:fullscreen.progressing .screen{cursor:none}
+footer{margin-top:14px;flex-wrap:wrap}
+@media(max-width:960px){.grid{grid-template-columns:1fr 268px;gap:10px}.bar{gap:4px}button,select{padding:9px}.controls{gap:6px}}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.screen{min-height:min(92vw,58vh)}header small{display:none}#playlist button{min-height:43px}}
+</style>
+<main>
+<header><div class="brand">Sign<span>2</span>Text &nbsp; <small> / &nbsp; Camera test</small></div>
+<small>Offline playback &nbsp;·&nbsp; KArSL-502 &nbsp;·&nbsp; Signer 01</small></header>
+<div class="grid">
+<section id="stage" aria-label="Sign video">
+<div class="screen" id="screen"><video id="video" muted playsinline preload="auto"></video>
+<div id="cue" hidden></div></div>
+<progress id="progress" max="1" value="0" aria-label="Video progress"></progress>
+<div class="controls">
+<div class="bar">
+<button id="prev" title="Previous sign (left arrow)" aria-label="Previous sign">←</button>
+<button class="primary" id="play">▶ Play</button>
+<button id="next" title="Next sign (right arrow)" aria-label="Next sign">→</button>
+<button id="loop" aria-pressed="false" title="Repeat the selected sign with pauses">Repeat</button>
+</div>
+<div class="bar">
+<select id="speed" aria-label="Playback speed">
+<option value=".5">0.5× speed</option><option value=".75">0.75× speed</option><option value="1">1× speed</option>
+</select>
+<button id="full" title="Toggle full screen (F)">Full screen</button>
+</div></div>
+</section>
+<aside>
+<div class="row"><h1>Test signs</h1><small id="number"></small></div>
+<div id="playlist"></div>
+<button id="all" class="primary">Play all 10</button>
+</aside>
+</div>
+<footer><span id="status" aria-live="polite">Point the glasses at the signer. Each sign is followed by a short pause.</span>
+<span>Space to play &nbsp;·&nbsp; F for full screen &nbsp;·&nbsp; <a href="https://hamzah-luqman.github.io/KArSL/" target="_blank" rel="noopener">Dataset</a></span></footer>
+</main>
+<script>
+const signs = [{"name": "Doctor", "ar": "طبيب", "file": "0497-doctor.mp4", "model_index": 2, "id": "0497", "frames": 44, "recording_id": "03_01_0497_(16_05_18_16_26_14)_c", "split": "test", "signer": "01", "sha256": "6f063e298d46911665bd7a2e5bbbdfcef0e9cafc19cb395f6c963c966a9bdcbe"}, {"name": "Engineer", "ar": "مهندس", "file": "0459-engineer.mp4", "model_index": 3, "id": "0459", "frames": 44, "recording_id": "03_01_0459_(15_05_18_20_31_02)_c", "split": "test", "signer": "01", "sha256": "17b436bb4d7e144f9cd5f378799c35a43d605219a38e6739fb1791643bc181bf"}, {"name": "Father", "ar": "أب", "file": "0195-father.mp4", "model_index": 4, "id": "0195", "frames": 40, "recording_id": "03_01_0195_(13_09_17_14_53_34)_c", "split": "test", "signer": "01", "sha256": "191cc14b6870f395ae67bf358169c69e4079086e45b17a24f94bcb2d6a741cbe"}, {"name": "Mother", "ar": "أم", "file": "0196-mother.mp4", "model_index": 6, "id": "0196", "frames": 31, "recording_id": "03_01_0196_(21_10_17_16_21_36)_c", "split": "test", "signer": "01", "sha256": "e6887832ca0397e15133ccb7f124a2aba5cd0a238bc8bd056b72449f12e4a817"}, {"name": "Happy", "ar": "سعيد (مسرور)", "file": "0238-happy.mp4", "model_index": 5, "id": "0238", "frames": 45, "recording_id": "03_01_0238_(15_08_18_11_39_00)_c", "split": "test", "signer": "01", "sha256": "a7e9273e696e3b370aff95387dc7ee63c6e858c85afc2747428a91e1f785c64f"}, {"name": "Sad", "ar": "حزين", "file": "0239-sad.mp4", "model_index": 7, "id": "0239", "frames": 48, "recording_id": "03_01_0239_(16_09_17_20_45_57)_c", "split": "test", "signer": "01", "sha256": "8db7b0fbf83c34ecdc99bf09a643a13e82a3d591de6f41bcbc266cf5c082bdb9"}, {"name": "Young Man", "ar": "شاب", "file": "0203-young-man.mp4", "model_index": 8, "id": "0203", "frames": 39, "recording_id": "03_01_0203_(13_09_17_15_44_37)_c", "split": "test", "signer": "01", "sha256": "9a8cba105e3961ce049b1c4a371ce65b801981d9c6671ce95c4c7f7b297a915b"}, {"name": "Young Woman", "ar": "شابة", "file": "0204-young-woman.mp4", "model_index": 9, "id": "0204", "frames": 57, "recording_id": "03_01_0204_(15_08_18_10_37_42)_c", "split": "test", "signer": "01", "sha256": "27e7783bbaf090a155ed0be0c7b9a95a0a6324f3a7992fa656bdd38dbb37cc7a"}, {"name": "God", "ar": "الله تعالى", "file": "0356-god.mp4", "model_index": 0, "id": "0356", "frames": 29, "recording_id": "03_01_0356_(19_09_17_13_23_31)_c", "split": "test", "signer": "01", "sha256": "79c5f0b5483c62f4eaf8342b5c0e1b5eaaf3d1027dd21cc1ae14249e7cb2f2d0"}, {"name": "Thank God", "ar": "الحمد لله", "file": "0418-thank-god.mp4", "model_index": 1, "id": "0418", "frames": 39, "recording_id": "03_01_0418_(15_05_18_18_22_51)_c", "split": "test", "signer": "01", "sha256": "30d52288f6a3599ad20d6182518e0aea5cb473d8b2ff3ae74635918bbac478df"}];
+const el = id => document.getElementById(id);
+const video = el('video'), stage = el('stage'), cue = el('cue');
+let current = 0, sequence = false, looping = false, timer = null, idle;
+const buttons = signs.map((sign, i) => {
+  const button = document.createElement('button');
+  button.innerHTML = '<small></small><span></span><bdi lang="ar"></bdi>';
+  [sign.id, sign.name, sign.ar].forEach((v,j) => button.children[j].textContent = v);
+  button.onclick = () => choose(i);
+  el('playlist').append(button);
+  return button;
+});
+function controls(){
+  el('number').textContent = (current+1)+' / '+signs.length;
+  buttons.forEach((b,i) => b.setAttribute('aria-current',String(current===i)));
+  el('play').textContent = timer ? 'Skip gap' : video.paused ? '▶ Play' : 'Ⅱ Pause';
+  el('loop').setAttribute('aria-pressed',String(looping));
+  const seconds = signs.reduce((sum,s)=>sum+s.frames,0)/30/Number(el('speed').value) + (signs.length-1)*1.25;
+  el('all').textContent = sequence ? 'Stop sequence' : 'Play all 10 · '+Math.ceil(seconds)+'s';
+}
+function cancelGap(){
+  clearTimeout(timer);
+  timer=null;
+  cue.hidden=true;
+}
+function loadSign(i,play){
+  cancelGap();
+  current=(i+signs.length)%signs.length;
+  const item=signs[current];
+  video.src=item.src || 'clips/'+item.file;
+  video.playbackRate=Number(el('speed').value);
+  video.setAttribute('aria-label',item.name);
+  el('progress').value=0;
+  controls();
+  if(play) start();
+}
+function choose(i){
+  sequence=false;
+  loadSign(i,true);
+}
+function start(){
+  video.playbackRate=Number(el('speed').value);
+  video.play().catch(error=>{
+    if(error.name!=='AbortError') el('status').textContent='Could not play this clip. Check that the clips folder is beside the player.';
+  });
+}
+function toggle(){
+  if(timer) advance();
+  else if(video.paused) start();
+  else video.pause();
+}
+function advance(){ loadSign(current+(sequence?1:0),true); }
+function full(){
+  if(document.fullscreenElement) document.exitFullscreen();
+  else stage.requestFullscreen().catch(()=>{el('status').textContent='Full screen is unavailable in this browser.';});
+}
+function wake(){
+  stage.classList.remove('progressing');
+  clearTimeout(idle);
+  if(!video.paused || timer) idle=setTimeout(()=>stage.classList.add('progressing'),1200);
+}
+video.onplay=()=>{controls();wake();el('status').textContent='Playing '+signs[current].name+' · '+signs[current].ar;};
+video.onpause=()=>{controls();wake();};
+video.ontimeupdate=()=>{el('progress').value=video.duration?video.currentTime/video.duration:0;};
+video.onended=()=>{
+  if(sequence && current===signs.length-1) sequence=false;
+  if(looping || sequence){
+    cue.replaceChildren();
+    const hint=document.createElement('small');
+    hint.textContent=sequence?'Up next':'Repeating';
+    cue.append(hint,signs[current+(sequence?1:0)].name);
+    cue.hidden=false;
+    timer=setTimeout(advance,1250);
+  } else el('status').textContent='Playback complete. Press Space to replay.';
+  controls();
+};
+el('speed').onchange=()=>{video.playbackRate=Number(el('speed').value); controls();};
+el('loop').onclick=()=>{
+  looping=!looping;sequence=false;
+  if(timer) cancelGap();
+  if(looping && video.paused) start();
+  controls();
+};
+el('all').onclick=()=>{
+  if(sequence){sequence=false;cancelGap();video.pause();controls();el('status').textContent='Sequence stopped.';return;}
+  looping=false; sequence=true; loadSign(0,true);
+};
+el('prev').onclick=()=>choose(current-1);
+el('next').onclick=()=>choose(current+1);
+el('play').onclick=el('screen').onclick=toggle;
+el('full').onclick=full;
+document.onfullscreenchange=()=>{el('full').textContent=document.fullscreenElement?'Exit full screen':'Full screen';wake();};
+stage.onpointermove=wake;
+document.onkeydown=e=>{
+  if(e.altKey || e.metaKey || e.ctrlKey || e.target.tagName==='SELECT')return;
+  const action={Space:toggle,KeyF:full,ArrowLeft:()=>choose(current-1),ArrowRight:()=>choose(current+1)}[e.code];
+  if(action){e.preventDefault();if(!e.repeat)action();}
+};
+loadSign(0,false);
+</script>
+</html>

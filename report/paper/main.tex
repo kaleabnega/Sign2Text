@@ -1,0 +1,296 @@
+\documentclass[11pt,a4paper,onecolumn]{article}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx,tgtermes,courier}
+\usepackage[margin=26mm,top=25mm,bottom=24mm,headheight=14pt,headsep=13pt]{geometry}
+\usepackage{amsmath,amsfonts,graphicx,booktabs,tabularx,caption,float,microtype,fancyhdr,titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\definecolor{deep}{HTML}{165555}
+\usepackage[colorlinks=true,linkcolor=deep,citecolor=deep,urlcolor=deep,bookmarksnumbered]{hyperref}
+\hypersetup{pdfauthor={Kaleab Nega and Robera Abera},pdftitle={Sign2Text: Real-Time Arabic Sign Language Recognition and Interactive Hand Motion Visualization Using Smart Glasses}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\itshape Sign2Text}\fancyhead[R]{\small K. Nega and R. Abera}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\fancypagestyle{opening}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\small\thepage}}
+\renewcommand{\baselinestretch}{1.055}
+\setlength{\parindent}{1.3em}\setlength{\parskip}{2.5pt}
+\setlength{\intextsep}{10pt}\setlength{\emergencystretch}{1em}
+\titleformat{\section}{\large\bfseries}{\thesection}{.65em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{.65em}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+\captionsetup{font=small,labelfont=bf,labelsep=period,skip=5pt}
+\captionsetup[table]{position=above}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\code}[2]{\hyperref[#1]{\texttt{#2}}}
+\newcommand{\paperfig}[4]{\begin{figure}[H]\centering\includegraphics[width=#1\linewidth]{figures/#2.png}\caption{#3}\label{#4}\end{figure}}
+\raggedbottom
+\begin{document}
+\thispagestyle{opening}
+\begin{center}
+{\fontsize{19}{22}\selectfont\bfseries Sign2Text: Real-Time Arabic Sign Language\\Recognition and Interactive Hand Motion\\Visualization Using Smart Glasses\par}
+\vspace{9pt}
+{\large Kaleab Nega\enspace{\small(700044591)}\qquad Robera Abera\enspace{\small(700044582)}\par}
+\vspace{4pt}
+{\small College of Computing and AI, United Arab Emirates University\\
+CSBP421 Computer Graphics \enspace$\cdot$\enspace Dr Rafat Damseh \enspace$\cdot$\enspace Fall 2026\par}
+\end{center}
+\begin{list}{}{\setlength{\leftmargin}{4mm}\setlength{\rightmargin}{4mm}}
+\item\small\noindent\textbf{Abstract.}
+A wearable sign recognizer can remain silent because the camera lost sight of a hand or because the classifier rejected a gesture. We present Sign2Text, a prototype that makes these events visible while speaking English labels for ten isolated Arabic signs. A laptop receives video from smart glasses through an Android phone. It renders tracked joints over the video, projects each hand into a rotatable view and classifies motion from the same landmarks. Across five live recordings, the preview averaged 9.98 frames per second. In a separate controlled replay, the system produced exactly one correct label for each of ten clips. Four of 30 unsupported gestures received a known label in a model comparison. These results show why the display should distinguish current tracking evidence from the last accepted prediction.
+\par\medskip\noindent\textit{Keywords:} Arabic Sign Language, smart glasses, hand tracking, perspective projection
+\end{list}
+\section{Introduction}
+A wearer who is unfamiliar with Arabic Sign Language can listen for an English word while facing a signer. During testing, however, silence gives little guidance about whether to adjust the camera, repeat a movement or wait for a decision. The laptop display addresses this problem by showing the hand geometry and recognition state together (Figure~\ref{fig:live}).
+\paperfig{.66}{live}{Live view from the glasses. The current gesture scores 82.0\%, below the 90\% threshold. The lower panel still shows \emph{Engineer}, the last accepted word. The two panels describe different moments.}{fig:live}
+The same hand landmarks serve two purposes. The overlay must preserve the position of each joint in the camera image, while the classifier needs a consistent representation of hand shape across different positions and scales. We use separate coordinate transformations for these two tasks.
+
+\noindent\textbf{Course topics.} We apply four CSBP421 topics: image representations, turning sample-based frames into geometry-based skeletons (Section~\ref{sec:grid}, \code{src:map}{landmarks.py}); 2D/3D transformations for the crop, viewport and rotations (Sections~\ref{sec:grid}--\ref{sec:proj}, \code{src:view}{render()}, \code{src:project}{project()}); 3D viewing and projection (Section~\ref{sec:proj}); and computer animation through fading fingertip trails and interactive rotation (Section~\ref{sec:anim}, \code{src:trail}{track()}).
+
+\newpage
+\section{Background and system design}
+\subsection{Word recognition and landmark tracking}
+The KArSL database contains 502 isolated signs performed by three signers~\cite{karsl}. We use RGB recordings for ten words, listed in Appendix~\ref{app:eval}. A short sequence represents one sign. This scope allows us to compare discrete predictions with known labels, but it leaves continuous signing and sentence structure outside the task.
+
+MediaPipe Hands estimates a hand skeleton from a color image~\cite{mp}. Its landmark indices identify the wrist, finger joints and fingertips across frames. Our graphics code uses these correspondences to draw connected segments and to trace motion. A separate computation transforms the same points into a sequence of features for recognition.
+
+\subsection{Wearable capture and processing}
+The M02S V2 glasses paired with the laptop for Bluetooth audio, but that connection did not expose the camera as a webcam. We used the HeyCyan Android SDK~\cite{sdk} to request a preview and establish a Wi-Fi Direct connection. The phone forwards the video to the laptop over USB. This configuration leaves the glasses firmware unchanged.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,
+ block/.style={draw=deep!85,rounded corners=2pt,align=center,inner sep=4pt,minimum height=1.3cm,fill=deep!4,font=\small},
+ route/.style={->,semithick,draw=deep}]
+\node[block,minimum width=3.1cm] (cam) at (0,0) {\textbf{Smart glasses}\\RGB camera};
+\node[block,minimum width=3.1cm] (bridge) at (5.2,0) {\textbf{Android bridge}\\RTSP forwarding};
+\node[block,minimum width=3.9cm] (cpu) at (10.7,0) {\textbf{Laptop}\\Hand landmarks};
+\node[block,minimum width=3.9cm] (vis) at (10.7,-2.36) {\textbf{Graphics}\\Overlay and 3D view};
+\node[block,minimum width=3.1cm] (model) at (5.2,-2.36) {\textbf{Temporal model}\\Label and speech};
+\node[block,minimum width=3.1cm] (sound) at (0,-2.36) {\textbf{Phone to glasses}\\Bluetooth audio};
+\draw[route] (cam)--node[above,font=\footnotesize]{Wi-Fi Direct}(bridge);
+\draw[route] (bridge)--node[above,font=\footnotesize]{USB}(cpu);
+\draw[route] (cpu)--node[right,font=\footnotesize]{Image coordinates}(vis);
+\draw[route] (cpu.south) -- ++(0,-.50) -| node[pos=.25,above,font=\footnotesize]{Normalized features}(model);
+\draw[route] (model)--node[above,font=\footnotesize]{USB} (sound);
+\end{tikzpicture}
+\caption{Data flow from the glasses to the laptop and back. Both branches use the same detections. Rotating the graphics view has no effect on the input to the classifier.}\label{fig:path}
+\end{figure}
+The camera delivered $1600\times1200$ H.264 video at 30 frames per second. PyAV decodes the stream in a capture thread. The one-frame queue in \code{src:frames}{live()} replaces a pending frame when a newer frame arrives. This choice limits accumulated delay at the cost of occasionally skipping motion. The processing loop samples up to 16 times per second and associates each sample with its capture timestamp.
+
+\subsection{Camera framing and feedback}
+For large frames, the detector searches for the largest face every six samples and uses it to position a square crop around the upper body. Small hands then occupy more of the image passed to the hand detector. One missed face check preserves the crop through a brief occlusion. Two consecutive misses restore the full image. The program estimates hand landmarks anew on each sample.
+
+Once a word is accepted, the laptop synthesizes mono speech at 48 kHz with FFmpeg Flite. A second USB channel carries the audio to Android, which checks the Bluetooth output route and plays the word through the glasses. A separate worker handles playback so the display can continue updating. Appendix~\ref{app:code} maps each stage to its implementation.
+
+\subsection{Recording the experiment}
+The program can save the original camera stream or the rendered dashboard. We used the dashboard recordings because they preserve the visible hand geometry, recognition messages and last accepted label together. Each recording captures only the application view and contains no audio.
+
+\newpage
+\section{Geometric representation and rendering}
+\subsection{From the image grid to a skeleton}\label{sec:grid}
+A frame is a rectangular grid of color samples. For each detected hand we retain 21 points and connect them by an ordered list of edges. Suppose the crop has width $w$, height $h$ and upper left corner $(L,T)$. For normalized coordinates $(u,v)$ and wrist-relative depth $d$, the code in \code{src:map}{landmarks.py} computes
+\begin{equation}
+  \mathbf p = (L+wu,\; T+hv,\; wd)^{\mathsf T}.
+\end{equation}
+To fit a frame of size $W\times H$ into a $768\times576$ viewport, we choose $s=\min(768/W,576/H)$. After rounding $sW$ and $sH$ to pixel dimensions, \code{src:view}{render()} scales both the image and the points and adds the same padding. For instance, a point at $(0.25,0.60)$ in a 400-pixel square crop starting at $(300,120)$ maps to camera pixel $(400,360)$. In the $1600\times1200$ stream its viewport position is $(192,172.8)$ before rounding.
+
+\subsection{Rotation and perspective projection}\label{sec:proj}
+The side view centers each hand independently. Let $\bar{\mathbf p}$ denote its centroid and let $c_\alpha=\cos\alpha$ and $s_\alpha=\sin\alpha$. Yaw $\theta$ acts around the vertical axis, followed by pitch $\phi$ around the horizontal axis. The function \code{src:project}{project()} uses
+\begin{equation}
+ R_y(\theta)=\begin{bmatrix}c_\theta&0&s_\theta\\0&1&0\\-s_\theta&0&c_\theta\end{bmatrix},\qquad
+ R_x(\phi)=\begin{bmatrix}1&0&0\\0&c_\phi&-s_\phi\\0&s_\phi&c_\phi\end{bmatrix}.
+\end{equation}
+We compute $\mathbf q_i=R_x R_y(\mathbf p_i-\bar{\mathbf p})$ and divide each vector by the largest joint radius, with a lower bound of $10^{-6}$ to avoid division by zero. The code stores points as rows, so it multiplies by the transpose of $R_x R_y$. Figure~\ref{fig:pose} shows the effect on a fixed hand pose.
+\paperfig{.89}{poses}{The same KArSL hand pose under three viewing transformations. Orange marks the index fingertip. Changing yaw and pitch changes only the projected view.}{fig:pose}
+For a normalized point $(X,Y,Z)$, panel center $(a,b)$ and display radius $r$, the virtual camera lies four hand radii away. The projected pixel coordinates are
+\begin{equation}
+ (x_s,y_s)=(a,b)+\frac{4r}{4+Z}(X,Y).
+\end{equation}
+At $Z=0$ the scale is $r$. At $Z=1$ it falls to $0.8r$. The tracker estimates depth relative to each wrist, so the separate views cannot measure the physical distance between the hands.
+
+\newpage
+\subsection{Animation and interaction}\label{sec:anim}
+OpenCV draws more distant bones first, then adds circles at the joints. Two colors distinguish the tracked hands. As the order of detections can change, the renderer pairs each wrist with the closest available previous wrist within 140 viewport pixels. It discards the association after a gap longer than 0.25 seconds or a frame-size change. Crossing wrists can still exchange colors.
+
+Each track stores the five fingertip positions with a timestamp. The \code{src:trail}{track()} function retains up to 24 observations and removes those older than 0.55 seconds. Segments fade with age. Losing a hand clears its history, preventing a spurious line to the next detection. The operator can toggle the skeleton and trails with H and T, adjust yaw with A and D, tilt with W and S and restore the initial view with R.
+
+\section{Recognition and experimental method}
+\subsection{Features and temporal decisions}
+The overlay needs absolute positions. For recognition we instead use a matrix $P\in\mathbb R^{21\times3}$ of detector coordinates per hand and subtract its row mean $\boldsymbol\mu$. With $\mathbf 1$ a column of ones, the normalized input is
+\begin{equation}
+ C=P-\mathbf 1\boldsymbol\mu^{\mathsf T},\qquad F=\frac{C}{\lVert C\rVert_F+10^{-6}} .
+\end{equation}
+Left and right hands occupy separate slots. A missing hand contributes zeros. Each sample has $2\times21\times3=126$ values. This representation reduces sensitivity to translation and scale but removes information about hand placement relative to the face and to the other hand.
+
+The temporal network concatenates the features with frame-to-frame differences. Two convolution layers encode the sequence. The classifier uses the mean response in each half and the maximum response across the full sequence to score ten known labels and an unknown class.
+
+The \code{src:decision}{classify()} function requires a detected hand in at least 21 of 32 resampled observations and a score of at least 0.90 for a known word. During continuous tracking, the first label needs two matching windows and a change needs three. A full second of rest permits the same label again. A video gap over 0.5 seconds resets the partial gesture.
+
+For a shorter movement, a pause can end the gesture before the normal confirmation sequence completes. We require at least eight samples spanning 0.8 seconds and compare two resampled windows. The second omits the last two samples. A word is eligible only when both windows agree.
+
+\subsection{Evaluation protocol}
+\textit{Model comparison.} We compared four models on 100 supported and 30 unsupported recordings from KArSL signer 03. A miss means silence for a supported sign. A false acceptance means the model assigned an English word to an unsupported sign. The training data and potential overlap are described in Appendix~\ref{app:eval}.
+
+\textit{Continuous replay.} We placed one test clip per word in a $500\times500$ region within a simulated camera frame. The clips ran at half speed and the detector sampled at 13 Hz. The recognizer received neither expected labels nor clip boundaries. A trial passed only if exactly one correct decision occurred before the next trial, including the intervening pause.
+
+\textit{Live preview.} We measured frame delivery from five dashboard recordings made with the glasses. The recordings contain neither independently timed reference labels nor microphone audio, so they support a timing analysis but cannot establish live recognition accuracy or speech delay.
+
+\newpage
+\section{Results}
+\subsection{Classification on individual recordings}
+Table~\ref{tab:models} reports results for the same 130 comparison clips. The hand model trained with camera views recognized nine more supported examples than the original classifier and reduced false acceptances from 18 to four. The missed sign was \emph{Mother}. Among the unsupported clips, three triggered \emph{Happy} and one triggered \emph{God}. No model substituted an incorrect supported word for another supported word in this comparison.
+\begin{table}[H]\centering
+\caption{Comparison on signer 03. Correct decisions and misses refer to 100 supported clips. False acceptances refer to 30 unsupported clips.}\label{tab:models}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Model & Correct & Misses & False acceptances\\\midrule
+Original classifier & 90 & 10 & 18\\
+Retrained on cached hands & 95 & 5 & 12\\
+Camera views and cached hands & \textbf{99} & \textbf{1} & \textbf{4}\\
+Hands, upper body and face & 80 & 20 & \textbf{4}\\
+\bottomrule
+\end{tabular*}
+\end{table}
+\subsection{Continuous replay}
+The earlier pipeline recognized seven of ten signs and detected hands in 293 of 361 active samples. It missed \emph{Doctor} and \emph{God} and labeled \emph{Young Man} as \emph{Happy}. With the updated pipeline, the system detected hands in 341 samples (94.5\%) and produced ten exact matches with no duplicates. The original classifier also passed all ten trials with the updated tracking and timing logic. These trials therefore cannot isolate the contribution of retraining.
+
+Five decisions preceded the clip end. The other five arrived during the following pause, between 0.467 and 0.523 seconds after the clip ended. Those timings describe the simulated timeline. They exclude Bluetooth playback and do not measure how long a wearer waited to hear a word.
+
+\subsection{Frame delivery in the glasses recordings}
+The preview encoded 5,457 frames over 546.57 seconds, a pooled rate of 9.98 fps (Table~\ref{tab:live}). The median interval between successive processed samples was 66 ms. The 95th percentile reached 355 ms, and 16 intervals exceeded the half-second threshold for resetting a gesture.
+\begin{table}[H]\centering
+\caption{Recorded preview timing. Durations and frame rates are rounded after calculation. The pooled rate uses the total frame count divided by total duration.}\label{tab:live}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Recording & Duration (s) & Frames & Preview (fps) & Gaps $>0.5$ s\\\midrule
+\texttt{glasses-demo}  &140.53&1,423&10.13&1\\
+\texttt{glasses-demo1} &130.03&1,235&9.50&5\\
+\texttt{glasses-demo2} &101.08&1,020&10.09&4\\
+\texttt{glasses-demo3} &61.57&569&9.24&0\\
+\texttt{glasses-demo4} &113.37&1,210&10.67&6\\\midrule
+Pooled &546.57&5,457&9.98&16\\
+\bottomrule
+\end{tabular*}
+\end{table}
+The 30 fps camera stream, the 16 Hz sampling limit and the recorded preview rate describe different stages of the system. The recordings alone do not identify where a delay occurred.
+
+\newpage
+\section{Discussion}
+\subsection{Interpreting visual feedback}
+When a skeleton disappears, the operator can check the framing. If it remains visible, the tracking message distinguishes a low score from a pending confirmation.
+\paperfig{.58}{replay}{Controlled replay of a KArSL clip~\cite{karsl}. The tracker sees two hands while confirming a new sign. The 100\% score belongs to the previous \emph{Doctor} prediction.}{fig:replay}
+A viewer could associate the previous word with a new gesture (Figure~\ref{fig:replay}). Displaying the age of the last prediction alongside its score could make this distinction clearer.
+
+\subsection{Limitations and future work}
+The ten replay clips involve a signer also present in training. The older feature cache contains no signer identifiers, so we cannot exclude overlap with the comparison recordings. The 99 correct classifications in Table~\ref{tab:models} describe this sample. Performance on unseen signers remains an open question.
+
+A follow-up study should ask new signers to perform known signs, unfamiliar signs and ordinary movements in random order at several distances. Logging the intended word, gesture end, decision time and speech onset would help distinguish tracking failures, classification errors and playback delay.
+
+\section{Conclusion}
+Using separate representations for rendering and classification lets a viewer inspect hand motion without changing the model input. The system recognized ten reference signs in replay. Reducing live frame gaps and false announcements on unfamiliar gestures remains a priority.
+
+\subsection*{Author contributions and AI use}
+\noindent\textbf{Kaleab Nega} worked on training the Sign2Text model to recognize ten isolated Arabic signs. He used sequences of hand landmarks from KArSL recordings to teach the model how hand shape and movement distinguish one sign from another.
+
+\noindent\textbf{Robera Abera} reverse-engineered the camera connection protocol and built the Android bridge to stream video from the glasses to the laptop. He connected the stream to the recognition model and routed spoken English predictions back to the glasses over Bluetooth.
+
+\noindent\textbf{AI assistance.} We used OpenAI Codex agents to help implement and test the prototype and to draft and edit this report. The video narration is synthetic speech generated from recordings of our own voices with OmniVoice (VoiceStudio); we wrote the script and consented to this use. Claude (Anthropic) helped regenerate the narration and assemble the video. The README separates code we wrote, adapted code and AI-assisted code.
+
+\newpage
+\begin{thebibliography}{9}
+\setlength{\itemsep}{3pt}\small
+\bibitem{karsl} A.~A.~I. Sidig, H. Luqman, S. Mahmoud and M. Mohandes.
+KArSL: Arabic Sign Language Database. \textit{ACM Transactions on Asian and Low-Resource Language Information Processing}, 20(1), 1--19, 2021.
+\href{https://doi.org/10.1145/3423420}{doi:10.1145/3423420}.
+\href{https://hamzah-luqman.github.io/KArSL/}{Dataset website} and
+\href{https://huggingface.co/datasets/sondosafify/KArSL-502/tree/f56ff8c1c1a9960ad25d47454c9867c20e8505f7}{RGB mirror revision}.
+\bibitem{mp} F. Zhang, V. Bazarevsky, A. Vakunov, A. Tkachenka, G. Sung, C.-L. Chang and M. Grundmann.
+MediaPipe Hands: On-device Real-time Hand Tracking. \textit{arXiv preprint}, 2020.
+\href{https://arxiv.org/abs/2006.10214}{arXiv:2006.10214}.
+\bibitem{sdk} \href{https://github.com/ebowwa/HeyCyanSmartGlassesSDK}{HeyCyan Smart Glasses SDK}. Android library for camera control.
+See also the \href{https://gist.github.com/vortex1024/2a9e0bada7692900a3bb4285362d8a2a}{M02S preview implementation notes}. The bridge build script records the SDK revision and checksum.
+\end{thebibliography}
+\appendix
+\section{Evaluation details}\label{app:eval}
+\textbf{Vocabulary and training data.} The ten labels are Doctor, Engineer, Father, Mother, Happy, Sad, Young Man, Young Woman, God and Thank God. The additional unknown class suppresses speech. Training combined 421 cached hand sequences with 260 camera-view sequences from signers 01 and 02. Of these 681 examples, 671 met the hand-coverage requirement. The comparison set used recordings from signer 03 in the mirror's training partition. Only the model incorporating upper body and face landmarks had a verified separation of signers.
+
+\textbf{Replay.} The ten reference clips are listed in \texttt{livestream-test/manifest.json}. From the project root, run the simulation with a fresh report filename.
+\begin{center}\small\texttt{python -m sign2text --benchmark --report replay.json}\end{center}
+The model comparisons are documented in \texttt{training/README.md}. The replay totals come from \texttt{previous.json} and \texttt{offline-final.json} under \texttt{training/artifacts/runs/}. The generated reports and clips are excluded from Git by default.
+
+\textbf{Timing.} We used FFprobe to extract and sort video packet presentation timestamps separately for each file in Table~\ref{tab:live}. The 5,452 within-file differences exclude gaps between recording sessions. The preview writer assigns timestamps from the capture time of each processed frame. Figures~\ref{fig:live} and~\ref{fig:replay} use frames at 64.0 seconds in \texttt{glasses-demo4.mp4} and 10.4 seconds in \texttt{demo.mp4}, respectively.
+
+\section{Source locations}\label{app:code}
+The following paths are relative to the Sign2Text project root. Line numbers refer to the implementation used for this report.
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llr@{}}
+\toprule
+Computation & Source file & Lines\\\midrule
+Latest-frame queue & \texttt{sign2text/video.py} & 130--141\\
+Cropping and coordinate recovery & \texttt{sign2text/landmarks.py} & 74--107\\
+Hand normalization & \texttt{sign2text/landmarks.py} & 9--16\\
+Viewport transformation & \texttt{sign2text/graphics.py} & 113--119\\
+Rotation and projection & \texttt{sign2text/graphics.py} & 20--30\\
+Skeleton rendering & \texttt{sign2text/graphics.py} & 33--43\\
+Wrist matching and fingertip trails & \texttt{sign2text/graphics.py} & 72--95, 130--137\\
+Temporal feature encoding & \texttt{training/candidate.py} & 16--37\\
+Confidence and stability checks & \texttt{sign2text/recognition.py} & 43--60, 151--167\\
+Speech synthesis and transfer & \texttt{sign2text/audio.py} & 47--53, 88--102\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\newpage
+\section{Selected implementation excerpts}
+Line numbers identify the original Python statements. Each block shows the operations used in the paper, with intervening statements omitted. All files in this appendix are under \texttt{sign2text/}.
+
+\subsection{Frame selection}\label{src:frames}
+{\small\itshape video.py}\par\nobreak
+{\small\begin{verbatim}
+133  queue = Queue(maxsize=1)
+138  queue.get_nowait()
+141  queue.put_nowait(item)
+\end{verbatim}}
+\subsection{Coordinate recovery and hand normalization}\label{src:map}
+{\small\itshape landmarks.py}\par\nobreak
+{\small\begin{verbatim}
+ 99  results = self.hands.process(_rgb(bgr))
+104  np.array([(left + p.x*w, top + p.y*h, p.z*w) for p in hand.landmark])
+ 13  coords -= coords.mean(axis=0)
+ 15  hands[slot] = coords / (np.linalg.norm(coords) + 1e-6)
+\end{verbatim}}
+\subsection{Viewport transformation}\label{src:view}
+{\small\itshape graphics.py}\par\nobreak
+{\small\begin{verbatim}
+114  scale = min(768/w, 576/h)
+116  x, y = (768-dw)//2, (576-dh)//2
+118  mapped = [hand * [dw/w, dh/h, dw/w] + [x, y, 0] for hand in hands]
+\end{verbatim}}
+\subsection{Rotation and perspective projection}\label{src:project}
+{\small\itshape graphics.py}\par\nobreak
+{\small\begin{verbatim}
+ 24  ry = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+ 26  rx = np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+ 27  xyz = (points - points.mean(axis=0)) @ (rx @ ry).T
+ 28  xyz /= max(1e-6, np.linalg.norm(xyz, axis=1).max())
+ 29  xyz[:, :2] *= radius * 4 / (4 + xyz[:, 2:])
+\end{verbatim}}
+\subsection{Skeleton rendering and fingertip history}\label{src:trail}
+{\small\itshape graphics.py}\par\nobreak
+{\small\begin{verbatim}
+ 39  cv2.line(view, xy[i], xy[j], color, width, AA)
+ 43  cv2.circle(view, xy[i], r, WHITE if i % 4 else color, -1, AA)
+ 92  while t - path[0][0] > .55:
+ 93  path.popleft()
+137  cv2.line(video, a, b, ink, 2, AA)
+\end{verbatim}}
+\subsection{Decision thresholds}\label{src:decision}
+{\small\itshape recognition.py}\par\nobreak
+{\small\begin{verbatim}
+ 48  coverage = np.any(sequence, axis=1).sum()
+ 49  if coverage < FRAMES * 0.65:
+ 52  result = self.model.predict(sequence)
+ 56  if result.confidence < self.threshold:
+158  required = 3 if self.spoken else 2
+\end{verbatim}}
+\end{document}

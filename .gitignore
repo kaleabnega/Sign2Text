@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+recordings/
+*.avi
+*.mp4
+*.mkv
+*.wav
+.env
+android-bridge/.gradle/
+android-bridge/build/
+android-bridge/local.properties
+android-bridge/libs/
+!android-bridge/src/main/res/raw/test_pattern.mp4

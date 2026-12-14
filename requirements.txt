@@ -1,0 +1,10 @@
+# Python 3.12, Linux. Install the CPU torch wheel first (see README).
+torch==2.9.0
+numpy==1.26.4
+# The training code uses mp.solutions.hands and the bundled model.
+mediapipe==0.10.21
+opencv-contrib-python==4.11.0.86
+av==16.0.1
+jax==0.6.2
+jaxlib==0.6.2
+dbus-fast==2.44.5
