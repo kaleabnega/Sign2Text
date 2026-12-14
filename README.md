@@ -4,6 +4,10 @@ A laptop receives video, optionally records a silent MP4, runs the bundled Arabi
 
 **M02S_FBF8 V2 live preview works via Android.** The unmodified glasses delivered 1600 × 1200 video at 30 fps through Wi-Fi Direct and USB. The phone can also play the laptop’s spoken predictions through the glasses over Bluetooth. A direct laptop-to-glasses camera connection remains unverified.
 
+## Submission contents
+
+The CSBP421 submission ZIP adds files that Git ignores. The demo video (3:21, with captions) is in `demo-video/Sign2Text-demo.mp4`. A prebuilt bridge app is in `android-bridge/apk/Sign2TextBridge-debug.apk`. The ten KArSL reference clips are in `livestream-test/clips/`, and the run reports cited in the paper are in `training/artifacts/runs/`. The final report is `report/Sign2Text-Paper.pdf`.
+
 ## Setup
 
 Run commands from the directory containing this README. On Ubuntu, use Python 3.12, FFmpeg with the Flite filter, PipeWire, BlueZ and NetworkManager. For Android USB input, install Android platform tools (`adb`).
