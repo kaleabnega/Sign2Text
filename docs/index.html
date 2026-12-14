@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign2Text · Try the model in your browser</title>
+<meta name="description" content="Recognize ten isolated Arabic signs from your laptop camera. Runs entirely in the browser.">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">Sign2Text</div>
+  <div class="course">CSBP421 / Computer Graphics</div>
+  <nav><a href="https://github.com/kaleabnega/Sign2Text">Source code</a></nav>
+</header>
+
+<main>
+  <section class="intro">
+    <h1>Arabic signs to English words, in your browser</h1>
+    <p>Start your camera and make one of the ten signs below, or play a recorded example. The page tracks 21 points on each hand, draws the skeleton, and runs the same recognition model as our smart-glasses prototype.</p>
+    <p class="privacy">The video never leaves your computer. Hand tracking and recognition run locally in this page.</p>
+  </section>
+
+  <section class="workspace">
+    <div class="stage">
+      <canvas id="view" width="960" height="720" aria-label="Camera view with tracked hands"></canvas>
+      <div id="placeholder" class="placeholder">
+        <p>Allow camera access to begin, or play an example clip.</p>
+        <button id="start" class="primary" disabled>Loading model…</button>
+      </div>
+      <div class="stage-bar">
+        <span id="source">No input</span>
+        <span id="rate"></span>
+        <button id="stop" hidden>Stop camera</button>
+      </div>
+    </div>
+
+    <aside class="panel">
+      <div class="card word">
+        <div class="label">Last recognized sign</div>
+        <div id="word" class="value">—</div>
+        <div id="confidence" class="sub">Waiting for a sign</div>
+      </div>
+      <div class="card">
+        <div class="label">Status</div>
+        <div id="status" class="status">Waiting for hands</div>
+        <div class="meter"><div id="collect"></div></div>
+      </div>
+      <div class="card">
+        <div class="label row">3D hand view <span class="hint">drag to rotate · double-click to reset</span></div>
+        <canvas id="hand3d" width="480" height="260" aria-label="Rotatable 3D view of the tracked hands"></canvas>
+      </div>
+      <div class="card">
+        <div class="label">Latest model scores</div>
+        <ol id="scores" class="scores"></ol>
+      </div>
+      <label class="toggle"><input type="checkbox" id="speak" checked> Speak recognized words</label>
+    </aside>
+  </section>
+
+  <section class="signs">
+    <h2>The ten supported signs</h2>
+    <p>Play an example to see how each sign is made. The clip runs through the same tracker and model as the camera.</p>
+    <div id="sign-list" class="sign-list"></div>
+  </section>
+
+  <section class="tips">
+    <h2>Tips</h2>
+    <ul>
+      <li>Stand or sit so your head, shoulders and both hands are in view, about an arm’s length or more from the camera.</li>
+      <li>Make one sign over about two seconds, then lower your hands. A short pause separates signs.</li>
+      <li>To repeat the same word, rest your hands out of view for at least one second.</li>
+      <li>A word is accepted only when the score reaches 90% on consecutive windows. Unfamiliar movements should stay silent, but the model can still mistake them for a known word.</li>
+      <li>The model learned from a small dataset (KArSL, three signers). Expect lower accuracy for new signers, lighting and camera angles.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>Kaleab Nega and Robera Abera · UAE University · CSBP421 Computer Graphics, Fall 2026. Reference clips from the <a href="https://hamzah-luqman.github.io/KArSL/">KArSL database</a> (Sidig et al., 2021). Hand tracking by <a href="https://github.com/google-ai-edge/mediapipe">MediaPipe</a>.</p>
+</footer>
+</body>
+</html>

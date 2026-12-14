@@ -8,6 +8,16 @@ A laptop receives video, optionally records a silent MP4, runs the bundled Arabi
 
 The CSBP421 submission ZIP adds files that Git ignores. The demo video (3:21, with captions) is in `demo-video/Sign2Text-demo.mp4`. A prebuilt bridge app is in `android-bridge/apk/Sign2TextBridge-debug.apk`. The ten KArSL reference clips are in `livestream-test/clips/`, and the run reports cited in the paper are in `training/artifacts/runs/`. The final report is `report/Sign2Text-Paper.pdf`.
 
+## Try it in a browser
+
+`docs/` holds a web version that needs no glasses, Python or install. Open it, allow the camera and make one of the ten signs, or press **Play example** to run a KArSL reference clip through the same tracker and model. Video stays in the browser. It uses MediaPipe Tasks 0.10.21 and the same camera model, features and decision rules as the laptop app. `node docs/check-model.mjs` checks the JavaScript model against PyTorch reference scores. `python -m training.export_web` regenerates `docs/model.json`. To run it locally:
+
+```sh
+python3 -m http.server 8421 --directory docs
+```
+
+Then open http://localhost:8421. Browsers only allow camera access on `localhost` or HTTPS.
+
 ## Setup
 
 Run commands from the directory containing this README. On Ubuntu, use Python 3.12, FFmpeg with the Flite filter, PipeWire, BlueZ and NetworkManager. For Android USB input, install Android platform tools (`adb`).
@@ -236,6 +246,7 @@ Training, evaluation and dataset preparation are in [the original KArSL notebook
 | `livestream-test/` | Manifest and player for the ten KArSL reference clips. |
 | `tests/` | Pytest suite for tracking, graphics, recognition, video/audio, training and the bridge. |
 | `sign-language-detection/arsl-word-level-detection/` | Original KArSL notebook, TCN checkpoint, label map and browser front end. |
+| `docs/` | Browser demo for GitHub Pages: page, JavaScript model and recognizer, exported weights and example clips. |
 | `report/` | Final report (`Sign2Text-Paper.pdf`) and its LaTeX source. |
 | `recordings/` | Glasses recordings, the phone view and the final demo video (excluded from Git). |
 
@@ -254,7 +265,7 @@ Training, evaluation and dataset preparation are in [the original KArSL notebook
 **Produced with AI help.**
 
 - OpenAI Codex agents helped implement and test code across `sign2text/`, `training/`, `tests/` and `android-bridge/`, and helped draft and edit the report. The team directed the design, reviewed the changes and ran the experiments.
-- The demo video's narration is synthetic speech generated from recordings of our own voices with [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice), run through [VoiceStudio](https://github.com/debpalash/VoiceStudio). Robera and Kaleab wrote and approved the narration script and agreed to the use of their voices. Claude (Anthropic) helped regenerate the narration and assemble the video.
+- The demo video's narration is synthetic speech generated from recordings of our own voices with [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice), run through [VoiceStudio](https://github.com/debpalash/VoiceStudio). Robera and Kaleab wrote and approved the narration script and agreed to the use of their voices. Claude (Anthropic) helped regenerate the narration and assemble the video. Claude also helped build the browser demo in `docs/` and the weight export in `training/export_web.py`.
 
 ## Citation
 

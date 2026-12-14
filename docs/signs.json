@@ -1,0 +1,62 @@
+[
+ {
+  "label": "GOD",
+  "name": "God",
+  "ar": "الله تعالى",
+  "clip": "clips/0356-god.mp4"
+ },
+ {
+  "label": "THANK GOD",
+  "name": "Thank God",
+  "ar": "الحمد لله",
+  "clip": "clips/0418-thank-god.mp4"
+ },
+ {
+  "label": "DOCTOR",
+  "name": "Doctor",
+  "ar": "طبيب",
+  "clip": "clips/0497-doctor.mp4"
+ },
+ {
+  "label": "ENGINEER",
+  "name": "Engineer",
+  "ar": "مهندس",
+  "clip": "clips/0459-engineer.mp4"
+ },
+ {
+  "label": "FATHER",
+  "name": "Father",
+  "ar": "أب",
+  "clip": "clips/0195-father.mp4"
+ },
+ {
+  "label": "HAPPY",
+  "name": "Happy",
+  "ar": "سعيد (مسرور)",
+  "clip": "clips/0238-happy.mp4"
+ },
+ {
+  "label": "MOTHER",
+  "name": "Mother",
+  "ar": "أم",
+  "clip": "clips/0196-mother.mp4"
+ },
+ {
+  "label": "SAD",
+  "name": "Sad",
+  "ar": "حزين",
+  "clip": "clips/0239-sad.mp4"
+ },
+ {
+  "label": "YOUNG MAN",
+  "name": "Young Man",
+  "ar": "شاب",
+  "clip": "clips/0203-young-man.mp4"
+ },
+ {
+  "label": "YOUNG WOMAN",
+  "name": "Young Woman",
+  "ar": "شابة",
+  "clip": "clips/0204-young-woman.mp4"
+ }
+]

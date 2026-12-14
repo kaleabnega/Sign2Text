@@ -13,3 +13,5 @@ android-bridge/build/
 android-bridge/local.properties
 android-bridge/libs/
 !android-bridge/src/main/res/raw/test_pattern.mp4
+.claude/
+!docs/clips/*.mp4
